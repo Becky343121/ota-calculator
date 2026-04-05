@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>樂山水 OTA 房價計算器</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;background:#f5f5f5;color:#1a1a1a;font-size:15px}
+.header{background:#1a4a7a;color:#fff;padding:16px 20px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.2)}
+.header h1{font-size:17px;font-weight:600;letter-spacing:0.01em}
+.header p{font-size:12px;opacity:0.7;margin-top:2px}
+.save-bar{display:flex;gap:8px;align-items:center;padding:10px 16px;background:#fff;border-bottom:1px solid #e5e5e5;flex-wrap:wrap}
+.save-btn{padding:7px 14px;font-size:13px;border:1px solid #d0d0d0;border-radius:8px;background:#fff;color:#333;cursor:pointer;font-weight:500}
+.save-btn:hover{background:#f0f0f0}
+.save-btn.primary{background:#1a4a7a;color:#fff;border-color:#1a4a7a}
+.save-btn.primary:hover{background:#15406b}
+.save-msg{font-size:12px;color:#22a060;font-weight:500;opacity:0;transition:opacity 0.3s}
+.save-msg.show{opacity:1}
+.tabs{display:flex;gap:0;overflow-x:auto;background:#fff;border-bottom:1px solid #e5e5e5;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:12px 16px;font-size:13px;font-weight:500;cursor:pointer;color:#888;border-bottom:2px solid transparent;white-space:nowrap;flex-shrink:0;background:none;border-top:none;border-left:none;border-right:none}
+.tab.active{color:#1a4a7a;border-bottom-color:#1a4a7a}
+.content{padding:16px;max-width:900px;margin:0 auto}
+.section-title{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px}
+.card{background:#fff;border-radius:12px;border:1px solid #e8e8e8;padding:16px;margin-bottom:12px}
+.platform-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0f0;flex-wrap:wrap}
+.platform-row:last-child{border-bottom:none;padding-bottom:0}
+.pname{font-size:13px;font-weight:600;min-width:105px;color:#1a1a1a}
+.field-group{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.field{display:flex;flex-direction:column;gap:3px}
+.field label{font-size:10px;color:#aaa;font-weight:500}
+.field input[type=number]{width:64px;font-size:13px;padding:5px 7px;border:1px solid #ddd;border-radius:7px;background:#fafafa;color:#1a1a1a;text-align:right;-moz-appearance:textfield}
+.field input[type=number]:focus{outline:none;border-color:#1a4a7a;background:#fff}
+.field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none}
+.coef-badge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;background:#e6f4ee;color:#1a7a4a;white-space:nowrap}
+.grid-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.grid-table{width:100%;border-collapse:collapse;font-size:13px;min-width:400px}
+.grid-table th{padding:9px 10px;text-align:center;font-weight:600;font-size:11px;color:#888;border-bottom:1px solid #ececec;white-space:nowrap;background:#fafafa}
+.grid-table th.left{text-align:left}
+.grid-table td{padding:9px 10px;text-align:center;border-bottom:1px solid #f5f5f5;color:#1a1a1a}
+.grid-table td.label{text-align:left;font-weight:600;color:#444;white-space:nowrap}
+.grid-table tr:last-child td{border-bottom:none}
+.grid-table tr:hover td{background:#fafbff}
+.price{font-weight:600;color:#1a1a1a}
+.price.zero{color:#ccc;font-weight:400}
+.view-select{display:flex;gap:10px;margin-bottom:14px;align-items:center;flex-wrap:wrap}
+.view-select label{font-size:13px;color:#666;font-weight:500}
+select{font-size:13px;padding:7px 12px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a;cursor:pointer;-webkit-appearance:none;appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.tag{font-size:11px;padding:2px 7px;border-radius:6px;background:#f0f0f0;color:#888;margin-left:6px;font-weight:400}
+.income-input{width:88px;font-size:13px;padding:5px 7px;border:1px solid #ddd;border-radius:7px;background:#fafafa;color:#1a1a1a;text-align:right;-moz-appearance:textfield}
+.income-input:focus{outline:none;border-color:#1a4a7a;background:#fff}
+.income-input::-webkit-outer-spin-button,.income-input::-webkit-inner-spin-button{-webkit-appearance:none}
+.hint{font-size:12px;color:#aaa;margin-top:8px;line-height:1.6}
+.tab-content{display:none}
+.tab-content.active{display:block}
+@media(max-width:480px){
+  .platform-row{gap:8px}
+  .field input[type=number]{width:56px;font-size:12px}
+  .pname{font-size:12px;min-width:90px}
+  .income-input{width:76px;font-size:12px}
+  .grid-table{font-size:12px}
+  .grid-table th,.grid-table td{padding:8px 8px}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>樂山水 OTA 房價計算器</h1>
+  <p>各平台建議掛牌定價 · 即時計算</p>
+</div>
+
+<div class="save-bar">
+  <button class="save-btn primary" onclick="saveData()">💾 儲存設定</button>
+  <button class="save-btn" onclick="resetData()">↺ 還原預設</button>
+  <span class="save-msg" id="save-msg">已儲存！</span>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('settings')">⚙ 佣金設定</button>
+  <button class="tab" onclick="showTab('income')">💰 目標實收</button>
+  <button class="tab" onclick="showTab('byroom')">依房型</button>
+  <button class="tab" onclick="showTab('byplatform')">依平台</button>
+  <button class="tab" onclick="showTab('byseason')">依季節</button>
+</div>
+
+<div class="content">
+
+  <div id="tab-settings" class="tab-content active">
+    <div class="section-title">各平台佣金設定</div>
+    <div class="card"><div id="platform-rows"></div></div>
+    <p class="hint">實收係數 = 1 − 所有折扣之和。修改後報價即時更新，記得按儲存。</p>
+  </div>
+
+  <div id="tab-income" class="tab-content">
+    <div class="section-title">目標實收金額（平台抽成後實際入帳）</div>
+    <div class="card">
+      <div class="grid-table-wrap">
+        <table class="grid-table">
+          <thead><tr>
+            <th class="left">房型</th>
+            <th>一般平日</th><th>星期六</th><th>暑假平日</th><th>暑假週六</th>
+          </tr></thead>
+          <tbody id="tbl-income"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="hint">0 代表該房型 / 季節未啟用。修改後記得按儲存。</p>
+  </div>
+
+  <div id="tab-byroom" class="tab-content">
+    <div class="view-select">
+      <label>選擇房型：</label>
+      <select id="sel-room" onchange="renderByRoom()"></select>
+    </div>
+    <div class="card">
+      <div class="grid-table-wrap">
+        <table class="grid-table">
+          <thead><tr>
+            <th class="left">平台</th>
+            <th>一般平日</th><th>星期六</th><th>暑假平日</th><th>暑假週六</th>
+          </tr></thead>
+          <tbody id="tbl-byroom"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-byplatform" class="tab-content">
+    <div class="view-select">
+      <label>選擇平台：</label>
+      <select id="sel-platform" onchange="renderByPlatform()"></select>
+    </div>
+    <div class="card">
+      <div class="grid-table-wrap">
+        <table class="grid-table">
+          <thead><tr>
+            <th class="left">房型</th>
+            <th>一般平日</th><th>星期六</th><th>暑假平日</th><th>暑假週六</th>
+          </tr></thead>
+          <tbody id="tbl-byplatform"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-byseason" class="tab-content">
+    <div class="view-select">
+      <label>選擇季節：</label>
+      <select id="sel-season" onchange="renderBySeason()">
+        <option value="0">一般平日</option>
+        <option value="1">星期六</option>
+        <option value="2">暑假平日</option>
+        <option value="3">暑假週六</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="grid-table-wrap">
+        <table class="grid-table">
+          <thead><tr>
+            <th class="left">平台</th>
+            <th>6人包棟</th><th>8人包棟</th><th>10人包棟</th><th>12人包棟</th>
+            <th>14人包棟</th><th>16人包棟</th><th>18人包棟</th><th>雙人房</th><th>四人房</th>
+          </tr></thead>
+          <tbody id="tbl-byseason"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const DEFAULTS={
+  platforms:[
+    {name:"奧丁丁-官網",c1:0,   c2:0,   c3:0,   c4:0},
+    {name:"奧丁丁-揪你",c1:0.12,c2:0,   c3:0,   c4:0},
+    {name:"Booking",    c1:0.12,c2:0.15,c3:0.10,c4:0},
+    {name:"Agoda",      c1:0.20,c2:0.10,c3:0,   c4:0},
+    {name:"Trip.com",   c1:0.15,c2:0.10,c3:0,   c4:0},
+    {name:"速配網",     c1:0.15,c2:0,   c3:0,   c4:0},
+  ],
+  rooms:[
+    {name:"6人包棟",  income:[11800,13900,13900,14700]},
+    {name:"8人包棟",  income:[12800,13900,13900,14700]},
+    {name:"10人包棟", income:[13800,15600,15600,16400]},
+    {name:"12人包棟", income:[14400,18000,18000,18800]},
+    {name:"14人包棟", income:[16600,21000,21000,21800]},
+    {name:"16人包棟", income:[19200,24000,24000,24800]},
+    {name:"18人包棟", income:[0,0,0,0]},
+    {name:"雙人房",   income:[3600,4000,0,0]},
+    {name:"四人房",   income:[5600,6000,0,0]},
+  ]
+};
+
+const KEY='lss_ota_v1';
+function loadData(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);}catch(e){}return JSON.parse(JSON.stringify(DEFAULTS));}
+let state=loadData();
+
+function saveData(){
+  try{
+    localStorage.setItem(KEY,JSON.stringify(state));
+    const m=document.getElementById('save-msg');
+    m.classList.add('show');
+    setTimeout(()=>m.classList.remove('show'),2500);
+  }catch(e){alert('儲存失敗');}
+}
+
+function resetData(){
+  if(!confirm('確定還原所有預設數字？'))return;
+  state=JSON.parse(JSON.stringify(DEFAULTS));
+  buildSettings();buildIncome();refreshActive();
+}
+
+function coef(p){return Math.max(0.01,1-p.c1-p.c2-p.c3-p.c4);}
+function calcPrice(inc,cv){if(!inc||cv<=0)return 0;return Math.ceil(inc/cv/100)*100;}
+function fmt(v){if(!v)return '<span class="price zero">—</span>';return '<span class="price">'+v.toLocaleString()+'</span>';}
+
+function buildSettings(){
+  document.getElementById('platform-rows').innerHTML=state.platforms.map((p,i)=>`
+    <div class="platform-row">
+      <span class="pname">${p.name}</span>
+      <div class="field-group">
+        <div class="field"><label>基本佣金%</label><input type="number" min="0" max="100" step="1" value="${Math.round(p.c1*100)}" onchange="updP(${i},0,this.value)"></div>
+        <div class="field"><label>會員折扣%</label><input type="number" min="0" max="100" step="1" value="${Math.round(p.c2*100)}" onchange="updP(${i},1,this.value)"></div>
+        <div class="field"><label>APP折扣%</label><input type="number" min="0" max="100" step="1" value="${Math.round(p.c3*100)}" onchange="updP(${i},2,this.value)"></div>
+        <div class="field"><label>自訂%</label><input type="number" min="0" max="100" step="1" value="${Math.round(p.c4*100)}" onchange="updP(${i},3,this.value)"></div>
+      </div>
+      <span class="coef-badge" id="coef-${i}">實收 ${Math.round(coef(p)*100)}%</span>
+    </div>`).join('');
+}
+
+function updP(pi,ci,v){
+  const k=['c1','c2','c3','c4'];
+  state.platforms[pi][k[ci]]=(parseFloat(v)||0)/100;
+  document.getElementById('coef-'+pi).textContent='實收 '+Math.round(coef(state.platforms[pi])*100)+'%';
+  refreshActive();
+}
+
+function buildIncome(){
+  document.getElementById('tbl-income').innerHTML=state.rooms.map((r,ri)=>`
+    <tr>
+      <td class="label">${r.name}</td>
+      ${r.income.map((v,si)=>`<td><input class="income-input" type="number" min="0" step="100" value="${v}" onchange="updI(${ri},${si},this.value)"></td>`).join('')}
+    </tr>`).join('');
+}
+
+function updI(ri,si,v){state.rooms[ri].income[si]=parseFloat(v)||0;refreshActive();}
+
+function buildSelects(){
+  document.getElementById('sel-room').innerHTML=state.rooms.map((r,i)=>`<option value="${i}">${r.name}</option>`).join('');
+  document.getElementById('sel-platform').innerHTML=state.platforms.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('');
+}
+
+function renderByRoom(){
+  const ri=parseInt(document.getElementById('sel-room').value);
+  const r=state.rooms[ri];
+  document.getElementById('tbl-byroom').innerHTML=state.platforms.map(p=>`
+    <tr>
+      <td class="label">${p.name}<span class="tag">實收${Math.round(coef(p)*100)}%</span></td>
+      ${r.income.map(inc=>`<td>${fmt(calcPrice(inc,coef(p)))}</td>`).join('')}
+    </tr>`).join('');
+}
+
+function renderByPlatform(){
+  const pi=parseInt(document.getElementById('sel-platform').value);
+  const p=state.platforms[pi];const cv=coef(p);
+  document.getElementById('tbl-byplatform').innerHTML=state.rooms.map(r=>`
+    <tr>
+      <td class="label">${r.name}</td>
+      ${r.income.map(inc=>`<td>${fmt(calcPrice(inc,cv))}</td>`).join('')}
+    </tr>`).join('');
+}
+
+function renderBySeason(){
+  const si=parseInt(document.getElementById('sel-season').value);
+  document.getElementById('tbl-byseason').innerHTML=state.platforms.map(p=>`
+    <tr>
+      <td class="label">${p.name}</td>
+      ${state.rooms.map(r=>`<td>${fmt(calcPrice(r.income[si],coef(p)))}</td>`).join('')}
+    </tr>`).join('');
+}
+
+function refreshActive(){
+  const t=document.querySelector('.tab.active').getAttribute('onclick').replace("showTab('","").replace("')","");
+  if(t==='byroom')renderByRoom();
+  else if(t==='byplatform')renderByPlatform();
+  else if(t==='byseason')renderBySeason();
+}
+
+function showTab(name){
+  document.querySelectorAll('.tab-content').forEach(d=>d.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelector(`[onclick="showTab('${name}')"]`).classList.add('active');
+  if(name==='byroom')renderByRoom();
+  else if(name==='byplatform')renderByPlatform();
+  else if(name==='byseason')renderBySeason();
+}
+
+buildSettings();buildIncome();buildSelects();
+</script>
+</body>
+</html>
